@@ -1,0 +1,11 @@
+# Ciriland end lobby pack
+pack: end
+world: "end_lobby"
+environment: THE_END
+spawn: "0.5,75,18.5"
+features:
+  pvp: false
+  mob-spawning: false
+  build: false
+  rtp-villager: true
+  rtp-menu: true
