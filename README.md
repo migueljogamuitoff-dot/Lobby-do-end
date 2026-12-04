@@ -1,33 +1,15 @@
-# Lobby do End — The World SMP
+# Lobby do End + The Virus Creator
 
-Hub temático do End com end stone, purpur, pilares, arena central e NPC cartógrafo de RTP.
+Projeto do Lobby do End. O prototipo The Virus Creator adiciona uma ferramenta de plugin para definir uma area de nascimento e instalar o nucleo do monstro.
 
-## Conteúdo e estado
+## The Virus Creator
+1. Instale o arquivo `Plugin/TheVirusCreator.plugin.lua` como plugin local no Roblox Studio/Rustudio.
+2. Abra **THE VIRUS CREATOR** pela barra de plugins.
+3. Marque os cantos A e B da regiao no mapa.
+4. Crie a regiao e clique em **Instalar monstro**.
+5. Aperte Play: o nucleo vermelho nasce em uma posicao aleatoria dentro da regiao em cada partida.
 
-- Tipo: THE_END
-- Mundo configurado: `end_lobby`
-- Spawn de referência: `0.5,75,18.5`
-- Construção: Praça de purpur, arena central para eventos futuros, portais, pilares e iluminação com end rods.
-- Interação central: NPC cartógrafo protegido; clique com o botão direito para abrir o menu RTP do The World SMPCore.
+O plugin cria `VirusSpawnRegion` no Workspace e instala `TheVirusRuntime` em ServerScriptService.
 
-> Este repositório guarda a especificação e a configuração do lobby. O mundo Minecraft jogável é gerado pelo The World SMPCore no servidor e pode ser exportado como ZIP com `/theworld exportlobbies`. Não há um arquivo de mundo binário neste repositório ainda.
-
-## Gerar no servidor
-
-1. Instale o JAR compilado do The World SMPCore em `plugins/`.
-2. Reinicie o servidor.
-3. Como administrador, execute `/theworld gerarlobbies` para criar os mundos que ainda não existem.
-4. Para gerar uma nova versão sem apagar os mundos antigos, faça backup e execute `/theworld regenerarlobbies`.
-5. Use `/theworld setspawn end` se quiser ajustar o ponto de chegada.
-
-## Requisitos
-
-- Paper 26.3
-- Java 25
-- The World SMPCore
-
-Projeto The World SMP — mundos de lobby separados do Survival.
-
-## Identificação dos NPCs
-
-O NPC de teleporte tem uma placa flutuante com o nome **The World SMP** e uma descrição da função (RTP). A placa usa TextDisplay com alcance de visualização ampliado, para continuar visível de mais longe. Clique com o botão direito no cartógrafo para abrir os destinos.
+## Estado do prototipo
+Inclui selecao de regiao, nucleo vermelho aleatorio e crescimento de veias em direcao a jogadores detectados. O botao de segurar para destruir, imitacao do avatar, pathfinding completo e painel de balanceamento ainda sao etapas futuras e precisam ser testadas no Rustudio.
