@@ -142,6 +142,10 @@ header.BorderSizePixel = 0
 header.Size = UDim2.new(1, 0, 0, 88)
 header.Parent = scroll
 corner(header, 12)
+local headerLayout = Instance.new("UIListLayout")
+headerLayout.Padding = UDim.new(0, 4)
+headerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+headerLayout.Parent = header
 local hp = Instance.new("UIPadding")
 hp.PaddingTop = UDim.new(0, 12)
 hp.PaddingBottom = UDim.new(0, 10)
