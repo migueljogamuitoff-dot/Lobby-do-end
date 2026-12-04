@@ -1,122 +1,73 @@
--- THE VIRUS CREATOR | Rustudio local editor plugin
--- One-tap placement: choose "Colocar núcleo", then tap a surface in the 3D viewport.
--- Press Test/Play in Rustudio: the server runtime wakes the core and starts pursuit.
+-- THE VIRUS CREATOR | One-button selected-object workflow
+-- Select a BasePart or Model in the viewport/Explorer, open the widget, click "COLOCAR VÍRUS".
 
-local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local Selection = game:GetService("Selection")
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
 local toolbar = plugin:CreateToolbar("THE VIRUS")
-local button = toolbar:CreateButton("TheVirusCreator", "Abrir The Virus Creator", "", "THE VIRUS")
-button.ClickableWhenViewportHidden = true
+local openButton = toolbar:CreateButton("TheVirusCreator", "Abrir The Virus Creator", "", "THE VIRUS")
+openButton.ClickableWhenViewportHidden = true
 
-local widgetInfo = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, true, 330, 430, 280, 300)
-local widget = plugin:CreateDockWidgetPluginGui("TheVirusCreator_Panel", widgetInfo)
-widget.Title = "THE VIRUS CREATOR"
+local widgetInfo = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, true, false, 310, 190, 260, 150)
+local widget = plugin:CreateDockWidgetPluginGui("TheVirusCreator_OneButton", widgetInfo)
+widget.Title = "THE VIRUS"
 
-local C = {
-    bg = Color3.fromRGB(13, 14, 19),
-    card = Color3.fromRGB(25, 26, 34),
-    red = Color3.fromRGB(195, 20, 43),
-    bright = Color3.fromRGB(255, 65, 82),
-    white = Color3.fromRGB(245, 245, 248),
-    muted = Color3.fromRGB(165, 168, 180),
-    green = Color3.fromRGB(80, 220, 145),
-    amber = Color3.fromRGB(255, 190, 75),
-}
-
-local old = widget:FindFirstChild("Root")
-if old then old:Destroy() end
+local oldRoot = widget:FindFirstChild("Root")
+if oldRoot then oldRoot:Destroy() end
 
 local root = Instance.new("Frame")
 root.Name = "Root"
 root.Size = UDim2.fromScale(1, 1)
-root.BackgroundColor3 = C.bg
+root.BackgroundColor3 = Color3.fromRGB(13, 14, 19)
 root.BorderSizePixel = 0
 root.Parent = widget
 
-local pad = Instance.new("UIPadding")
-pad.PaddingTop = UDim.new(0, 14)
-pad.PaddingBottom = UDim.new(0, 14)
-pad.PaddingLeft = UDim.new(0, 14)
-pad.PaddingRight = UDim.new(0, 14)
-pad.Parent = root
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 14)
+padding.PaddingBottom = UDim.new(0, 14)
+padding.PaddingLeft = UDim.new(0, 14)
+padding.PaddingRight = UDim.new(0, 14)
+padding.Parent = root
 
-local list = Instance.new("UIListLayout")
-list.Padding = UDim.new(0, 10)
-list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Parent = root
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 9)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = root
 
-local function round(obj, radius)
-    local u = Instance.new("UICorner")
-    u.CornerRadius = UDim.new(0, radius or 10)
-    u.Parent = obj
-end
+local title = Instance.new("TextLabel")
+title.BackgroundTransparency = 1
+title.Size = UDim2.new(1, 0, 0, 28)
+title.Font = Enum.Font.GothamBlack
+title.Text = "🩸  THE VIRUS"
+title.TextColor3 = Color3.fromRGB(255, 65, 82)
+title.TextSize = 19
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = root
 
-local function label(parent, text, height, size, color, font)
-    local t = Instance.new("TextLabel")
-    t.BackgroundTransparency = 1
-    t.Size = UDim2.new(1, 0, 0, height)
-    t.Text = text
-    t.TextWrapped = true
-    t.TextXAlignment = Enum.TextXAlignment.Left
-    t.TextYAlignment = Enum.TextYAlignment.Center
-    t.Font = font or Enum.Font.Gotham
-    t.TextSize = size or 13
-    t.TextColor3 = color or C.white
-    t.Parent = parent
-    return t
-end
+local status = Instance.new("TextLabel")
+status.BackgroundTransparency = 1
+status.Size = UDim2.new(1, 0, 0, 26)
+status.Font = Enum.Font.Gotham
+status.Text = "Selecione um bloco ou modelo no mapa."
+status.TextColor3 = Color3.fromRGB(185, 188, 200)
+status.TextSize = 11
+status.TextWrapped = true
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.Parent = root
 
-local function card(height)
-    local f = Instance.new("Frame")
-    f.Size = UDim2.new(1, 0, 0, height)
-    f.BackgroundColor3 = C.card
-    f.BorderSizePixel = 0
-    f.Parent = root
-    round(f, 12)
-    local p = Instance.new("UIPadding")
-    p.PaddingTop = UDim.new(0, 10)
-    p.PaddingBottom = UDim.new(0, 10)
-    p.PaddingLeft = UDim.new(0, 11)
-    p.PaddingRight = UDim.new(0, 11)
-    p.Parent = f
-    local l = Instance.new("UIListLayout")
-    l.Padding = UDim.new(0, 5)
-    l.SortOrder = Enum.SortOrder.LayoutOrder
-    l.Parent = f
-    return f
-end
-
-local function action(parent, text, color, callback)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 44)
-    b.BackgroundColor3 = color
-    b.BorderSizePixel = 0
-    b.Text = text
-    b.TextColor3 = C.white
-    b.TextSize = 13
-    b.Font = Enum.Font.GothamBold
-    b.Parent = parent
-    round(b, 9)
-    b.MouseButton1Click:Connect(callback)
-    return b
-end
-
-local head = card(76)
-label(head, "🩸  THE VIRUS CREATOR", 30, 19, C.bright, Enum.Font.GothamBlack)
-label(head, "Posicione o núcleo com um único toque no mapa.", 25, 12, C.muted)
-
-local statusCard = card(55)
-local status = label(statusCard, "● Pronto para criar", 30, 12, C.green, Enum.Font.GothamBold)
-
-local placeCard = card(105)
-label(placeCard, "01  /  POSICIONAR", 22, 14, C.bright, Enum.Font.GothamBold)
-label(placeCard, "Toque no botão e depois toque no chão ou em um bloco do mapa.", 32, 11, C.muted)
-local placing = false
-local function setStatus(msg, color)
-    status.Text = "● " .. msg
-    status.TextColor3 = color or C.amber
-end
+local placeButton = Instance.new("TextButton")
+placeButton.Name = "PlaceVirus"
+placeButton.Size = UDim2.new(1, 0, 0, 54)
+placeButton.BackgroundColor3 = Color3.fromRGB(190, 15, 42)
+placeButton.BorderSizePixel = 0
+placeButton.Font = Enum.Font.GothamBlack
+placeButton.Text = "COLOCAR VÍRUS"
+placeButton.TextColor3 = Color3.new(1, 1, 1)
+placeButton.TextSize = 16
+placeButton.Parent = root
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = placeButton
 
 local runtimeSource = [==[
 local Players = game:GetService("Players")
@@ -234,7 +185,34 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 ]==]
 
-local function createVirus(position)
+local function getSelectedTarget()
+    local selected = Selection:Get()
+    if #selected == 0 then
+        return nil, "Selecione primeiro um bloco ou modelo no mapa."
+    end
+    local target = selected[1]
+    if target:IsA("BasePart") or target:IsA("Model") then
+        return target
+    end
+    local model = target:FindFirstAncestorOfClass("Model")
+    if model then return model end
+    return nil, "O item selecionado precisa ser um bloco ou modelo."
+end
+
+local function getTopPosition(target)
+    local cf, size
+    if target:IsA("BasePart") then
+        cf, size = target.CFrame, target.Size
+    elseif target:IsA("Model") then
+        cf, size = target:GetBoundingBox()
+    else
+        error("Tipo selecionado não suportado.")
+    end
+    return (cf * CFrame.new(0, size.Y / 2 + 2.6, 0)).Position
+end
+
+local function createVirus(target)
+    local position = getTopPosition(target)
     local previous = workspace:FindFirstChild("TheVirus")
     if previous then previous:Destroy() end
 
@@ -244,9 +222,8 @@ local function createVirus(position)
 
     local core = Instance.new("Part")
     core.Name = "VirusCore"
-    core.Shape = Enum.PartType.Block
     core.Size = Vector3.new(4, 4, 4)
-    core.Position = position + Vector3.new(0, 2.5, 0)
+    core.Position = position
     core.Anchored = true
     core.CanCollide = false
     core.Material = Enum.Material.Neon
@@ -260,89 +237,58 @@ local function createVirus(position)
     glow.Range = 18
     glow.Parent = core
 
-    local pulse = Instance.new("ParticleEmitter")
-    pulse.Name = "VirusSparks"
-    pulse.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-    pulse.Color = ColorSequence.new(Color3.fromRGB(255, 20, 45))
-    pulse.Rate = 7
-    pulse.Lifetime = NumberRange.new(0.3, 0.8)
-    pulse.Speed = NumberRange.new(1, 3)
-    pulse.SpreadAngle = Vector2.new(180, 180)
-    pulse.Parent = core
+    local particles = Instance.new("ParticleEmitter")
+    particles.Name = "VirusSparks"
+    particles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    particles.Color = ColorSequence.new(Color3.fromRGB(255, 20, 45))
+    particles.Rate = 7
+    particles.Lifetime = NumberRange.new(0.3, 0.8)
+    particles.Speed = NumberRange.new(1, 3)
+    particles.SpreadAngle = Vector2.new(180, 180)
+    particles.Parent = core
 
     for i = 1, 6 do
-        local limb = Instance.new("Part")
-        limb.Name = "VirusTendril"
-        limb.Size = Vector3.new(0.45, 0.45, 2)
-        limb.Anchored = true
-        limb.CanCollide = false
-        limb.Material = Enum.Material.Neon
-        limb.Color = Color3.fromRGB(105, 0, 20)
-        limb.Parent = model
+        local tendril = Instance.new("Part")
+        tendril.Name = "VirusTendril"
+        tendril.Size = Vector3.new(0.45, 0.45, 2)
+        tendril.Anchored = true
+        tendril.CanCollide = false
+        tendril.Material = Enum.Material.Neon
+        tendril.Color = Color3.fromRGB(105, 0, 20)
+        tendril.Parent = model
     end
 
     local server = game:GetService("ServerScriptService")
-    local oldScript = server:FindFirstChild("TheVirusRuntime")
-    if oldScript then oldScript:Destroy() end
+    local oldRuntime = server:FindFirstChild("TheVirusRuntime")
+    if oldRuntime then oldRuntime:Destroy() end
     local runtime = Instance.new("Script")
     runtime.Name = "TheVirusRuntime"
     runtime.Source = runtimeSource
     runtime.Parent = server
 
     Selection:Set({model})
-    ChangeHistoryService:SetWaypoint("The Virus - núcleo colocado")
-    return model
+    ChangeHistoryService:SetWaypoint("The Virus colocado no objeto selecionado")
 end
 
-action(placeCard, "＋  ESCOLHER LOCAL E COLOCAR NÚCLEO", C.red, function()
-    placing = true
-    setStatus("Agora toque em um bloco ou no chão do mapa.", C.amber)
-end)
-
-local testCard = card(100)
-label(testCard, "02  /  TESTAR", 22, 14, C.bright, Enum.Font.GothamBold)
-label(testCard, "Depois de posicionar, pressione Test/Play na barra superior. O núcleo ganha vida e começa a perseguir.", 42, 11, C.muted)
-action(testCard, "✓  PRONTO PARA TESTAR", Color3.fromRGB(38, 105, 72), function()
-    if not workspace:FindFirstChild("TheVirus") then
-        setStatus("Coloque o núcleo primeiro.", C.amber)
-    else
-        setStatus("Núcleo instalado. Pressione Test/Play na barra superior.", C.green)
-    end
-end)
-
-local removeCard = card(65)
-label(removeCard, "03  /  LIMPEZA", 22, 14, C.bright, Enum.Font.GothamBold)
-action(removeCard, "REMOVER O MONSTRO", Color3.fromRGB(65, 28, 35), function()
-    local existing = workspace:FindFirstChild("TheVirus")
-    if existing then existing:Destroy() end
-    local server = game:GetService("ServerScriptService")
-    local runtime = server:FindFirstChild("TheVirusRuntime")
-    if runtime then runtime:Destroy() end
-    setStatus("Monstro removido.", C.muted)
-end)
-
-local mouse = plugin:GetMouse()
-mouse.Button1Down:Connect(function()
-    if not placing or not widget.Enabled then return end
-    local hit = mouse.Hit
-    if not hit then
-        setStatus("Não consegui ler o ponto. Toque diretamente em uma superfície.", C.bright)
+placeButton.MouseButton1Click:Connect(function()
+    local target, message = getSelectedTarget()
+    if not target then
+        status.Text = message
+        status.TextColor3 = Color3.fromRGB(255, 100, 110)
         return
     end
-    local position = hit.Position
-    local ok, result = pcall(function()
-        return createVirus(position)
-    end)
-    placing = false
+    local ok, err = pcall(createVirus, target)
     if ok then
-        setStatus("Núcleo colocado! Agora pressione Test/Play.", C.green)
+        status.Text = "Vírus colocado sobre: " .. target.Name .. ". Pressione Test/Play!"
+        status.TextColor3 = Color3.fromRGB(90, 230, 150)
     else
-        setStatus("Falha ao criar: " .. tostring(result), C.bright)
+        status.Text = "Erro: " .. tostring(err)
+        status.TextColor3 = Color3.fromRGB(255, 100, 110)
     end
 end)
 
-button.Click:Connect(function()
+openButton.Click:Connect(function()
     widget.Enabled = not widget.Enabled
 end)
 
-print("[TheVirusCreator] Carregado. Abra THE VIRUS e escolha o local do núcleo.")
+print("[TheVirusCreator] Pronto. Selecione um objeto e clique em COLOCAR VÍRUS.")
