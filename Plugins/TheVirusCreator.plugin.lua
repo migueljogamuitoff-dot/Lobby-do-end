@@ -111,7 +111,7 @@ end
 
 local function ground(position)
     local result = Workspace:Raycast(position + Vector3.new(0, 18, 0), Vector3.new(0, -80, 0), ray)
-    if result then return result.Position + Vector3.new(0, 2.15, 0) end
+    if result then return result.Position end
     return position
 end
 
@@ -146,13 +146,13 @@ RunService.Heartbeat:Connect(function(dt)
             end
             direction = (direction:Lerp(desired, math.clamp(dt * CFG.Turn, 0, 1))).Unit
             local candidate = core.Position + direction * CFG.Speed * dt
-            local floorPosition = ground(candidate)
+            local floorPosition = ground(candidate) + Vector3.new(0, 2.15, 0)
             -- Do not walk into a wall: if the forward step is blocked, try a short side step.
             local bodyBlock = Workspace:Raycast(core.Position + Vector3.new(0, 1, 0), direction * 3.2, ray)
             if bodyBlock then
                 local side = Vector3.new(-direction.Z, 0, direction.X)
                 local sideStep = core.Position + side * CFG.Speed * dt
-                floorPosition = ground(sideStep)
+                floorPosition = ground(sideStep) + Vector3.new(0, 2.15, 0)
             end
             core.CFrame = CFrame.lookAt(floorPosition, floorPosition + direction)
             moving = true
