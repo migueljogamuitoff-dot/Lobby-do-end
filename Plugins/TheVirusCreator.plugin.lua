@@ -75,114 +75,121 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local model = Workspace:WaitForChild("TheVirus", 20)
-if not model then warn("[TheVirus] Núcleo não encontrado."); return end
-local core = model:WaitForChild("VirusCore")
-local tendrils = {}
-for _, item in ipairs(model:GetChildren()) do
-    if item.Name == "VirusTendril" then table.insert(tendrils, item) end
+if not model then warn("[TheVirus] Modelo TheVirus não foi encontrado no Workspace."); return end
+local core = model:WaitForChild("VirusCore", 10)
+if not core then warn("[TheVirus] VirusCore não foi encontrado."); return end
+
+local upperLegs, lowerLegs, feet = {}, {}, {}
+for _, obj in ipairs(model:GetChildren()) do
+    if obj.Name == "VirusUpper" then table.insert(upperLegs, obj)
+    elseif obj.Name == "VirusLower" then table.insert(lowerLegs, obj)
+    elseif obj.Name == "VirusFoot" then table.insert(feet, obj) end
 end
 
-local CONFIG = {
-    DetectDistance = 180,
-    Speed = 10,
-    TurnRate = 5,
-    DamageDistance = 5,
-    Damage = 12,
-    DamageDelay = 1.2,
-    ObstacleProbe = 7,
-}
-local lastHit = {}
-local phase = 0
-local currentDirection = Vector3.new(0, 0, 1)
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-rayParams.FilterDescendantsInstances = {model}
+local CFG = {Range = 500, Speed = 12, Turn = 7, HitRange = 5, Damage = 12, HitDelay = 1.25, Probe = 6}
+local phase, hitTimes = 0, {}
+local direction = Vector3.new(0, 0, -1)
+local ray = RaycastParams.new()
+ray.FilterType = Enum.RaycastFilterType.Exclude
+ray.FilterDescendantsInstances = {model}
 
-local function nearestPlayer(position)
-    local chosen, chosenRoot, best
+local function nearest()
+    local bestPlayer, bestRoot, bestDistance
     for _, player in ipairs(Players:GetPlayers()) do
-        local character = player.Character
-        local hum = character and character:FindFirstChildOfClass("Humanoid")
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if hum and root and hum.Health > 0 then
-            local distance = (root.Position - position).Magnitude
-            if distance < CONFIG.DetectDistance and (not best or distance < best) then
-                chosen, chosenRoot, best = player, root, distance
+        local char = player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hum and hrp and hum.Health > 0 then
+            local d = (hrp.Position - core.Position).Magnitude
+            if d <= CFG.Range and (not bestDistance or d < bestDistance) then
+                bestPlayer, bestRoot, bestDistance = player, hrp, d
             end
         end
     end
-    return chosen, chosenRoot, best
+    return bestPlayer, bestRoot, bestDistance
 end
 
-local function groundAt(position)
-    local result = Workspace:Raycast(position + Vector3.new(0, 12, 0), Vector3.new(0, -50, 0), rayParams)
-    if result then return result.Position + Vector3.new(0, 2.5, 0) end
+local function ground(position)
+    local result = Workspace:Raycast(position + Vector3.new(0, 18, 0), Vector3.new(0, -80, 0), ray)
+    if result then return result.Position + Vector3.new(0, 2.15, 0) end
     return position
 end
 
-local function makeRodCFrame(a, b)
+local function rod(part, a, b, thickness)
     local delta = b - a
-    if delta.Magnitude < 0.05 then return CFrame.new(a) end
-    return CFrame.lookAt((a + b) * 0.5, b) * CFrame.Angles(math.pi / 2, 0, 0)
+    local length = math.max(delta.Magnitude, 0.15)
+    part.Size = Vector3.new(thickness, length, thickness)
+    part.CFrame = CFrame.lookAt((a + b) * 0.5, b) * CFrame.Angles(math.pi / 2, 0, 0)
 end
 
-local lastPosition = core.Position
+local lastTarget = nil
 RunService.Heartbeat:Connect(function(dt)
     if not core.Parent then return end
-    phase += dt * 7
+    dt = math.min(dt, 0.05)
+    phase += dt * 9
 
-    local player, targetRoot, distance = nearestPlayer(core.Position)
+    local player, target, distance = nearest()
     local moving = false
-    if targetRoot then
-        local flat = Vector3.new(targetRoot.Position.X - core.Position.X, 0, targetRoot.Position.Z - core.Position.Z)
-        if flat.Magnitude > 1 then
-            local desired = flat.Unit
-            local origin = core.Position + Vector3.new(0, 1.5, 0)
-            local obstacle = Workspace:Raycast(origin, desired * CONFIG.ObstacleProbe, rayParams)
+    if target then
+        local offset = Vector3.new(target.Position.X - core.Position.X, 0, target.Position.Z - core.Position.Z)
+        if offset.Magnitude > CFG.HitRange then
+            local desired = offset.Unit
+            local origin = core.Position + Vector3.new(0, 1, 0)
+            local obstacle = Workspace:Raycast(origin, desired * CFG.Probe, ray)
             if obstacle then
                 local right = Vector3.new(-desired.Z, 0, desired.X)
-                local leftHit = Workspace:Raycast(origin, (desired + right * 0.9).Unit * CONFIG.ObstacleProbe, rayParams)
-                local rightHit = Workspace:Raycast(origin, (desired - right * 0.9).Unit * CONFIG.ObstacleProbe, rayParams)
-                if leftHit and not rightHit then desired = (desired - right * 0.9).Unit
-                elseif rightHit and not leftHit then desired = (desired + right * 0.9).Unit
-                else desired = (desired + right * 0.85).Unit end
+                local leftClear = not Workspace:Raycast(origin, (desired + right * 1.2).Unit * CFG.Probe, ray)
+                local rightClear = not Workspace:Raycast(origin, (desired - right * 1.2).Unit * CFG.Probe, ray)
+                if leftClear then desired = (desired + right * 1.2).Unit
+                elseif rightClear then desired = (desired - right * 1.2).Unit
+                else desired = (desired + right * 0.7).Unit end
             end
-            local alpha = math.clamp(dt * CONFIG.TurnRate, 0, 1)
-            currentDirection = (currentDirection:Lerp(desired, alpha)).Unit
-            local nextXZ = core.Position + currentDirection * CONFIG.Speed * dt
-            local nextPosition = groundAt(nextXZ)
-            local facing = CFrame.lookAt(nextPosition, nextPosition + currentDirection)
-            core.CFrame = core.CFrame:Lerp(facing, math.clamp(dt * 7, 0, 1))
+            direction = (direction:Lerp(desired, math.clamp(dt * CFG.Turn, 0, 1))).Unit
+            local candidate = core.Position + direction * CFG.Speed * dt
+            local floorPosition = ground(candidate)
+            -- Do not walk into a wall: if the forward step is blocked, try a short side step.
+            local bodyBlock = Workspace:Raycast(core.Position + Vector3.new(0, 1, 0), direction * 3.2, ray)
+            if bodyBlock then
+                local side = Vector3.new(-direction.Z, 0, direction.X)
+                local sideStep = core.Position + side * CFG.Speed * dt
+                floorPosition = ground(sideStep)
+            end
+            core.CFrame = CFrame.lookAt(floorPosition, floorPosition + direction)
             moving = true
+        end
 
-            if distance and distance <= CONFIG.DamageDistance then
-                local now = os.clock()
-                if now - (lastHit[player] or 0) >= CONFIG.DamageDelay then
-                    lastHit[player] = now
-                    local hum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-                    if hum then hum:TakeDamage(CONFIG.Damage) end
-                end
+        if distance and distance <= CFG.HitRange then
+            local now = os.clock()
+            if now - (hitTimes[player] or 0) >= CFG.HitDelay then
+                hitTimes[player] = now
+                local hum = target.Parent and target.Parent:FindFirstChildOfClass("Humanoid")
+                if hum then hum:TakeDamage(CFG.Damage) end
             end
         end
     end
 
-    local base = core.Position
-    for index, limb in ipairs(tendrils) do
-        if limb.Parent then
-            local angle = ((index - 1) / math.max(#tendrils, 1)) * math.pi * 2
-            local side = Vector3.new(math.cos(angle), 0, math.sin(angle))
-            local wave = math.sin(phase + index * 1.7)
-            local reach = 3.0 + wave * 0.7
-            local footXZ = base + side * reach + currentDirection * (moving and wave * 0.8 or 0)
-            local foot = groundAt(footXZ)
-            local shoulder = base + side * 1.15 + Vector3.new(0, 0.3, 0)
-            local mid = shoulder:Lerp(foot, 0.52) + Vector3.new(0, 0.7 + math.abs(wave) * 0.55, 0)
-            local length = (mid - shoulder).Magnitude
-            limb.Size = Vector3.new(0.48, 0.48, math.max(length, 0.2))
-            limb.CFrame = makeRodCFrame(shoulder, mid)
-        end
+    -- Pulse the virus core even while idle.
+    local pulse = 1 + math.sin(phase * 0.65) * 0.045
+    core.Size = Vector3.new(4, 4, 4) * pulse
+
+    -- Six independent procedural tendril legs with planted/stepping feet.
+    local count = math.min(#upperLegs, #lowerLegs, #feet)
+    for i = 1, count do
+        local angle = ((i - 1) / count) * math.pi * 2
+        local side = Vector3.new(math.cos(angle), 0, math.sin(angle))
+        local swing = math.sin(phase + (i % 2) * math.pi + math.floor((i - 1) / 2) * 0.7)
+        local stride = moving and swing * 1.35 or math.sin(phase * 0.35 + i) * 0.18
+        local hip = core.Position + side * 1.35 + Vector3.new(0, 0.2, 0)
+        local footXZ = core.Position + side * (3.1 + stride) + (moving and direction * (swing * 0.9) or Vector3.zero)
+        local footPos = ground(footXZ) + Vector3.new(0, 0.08 + math.max(0, swing) * (moving and 0.9 or 0.15), 0)
+        local knee = hip:Lerp(footPos, 0.52) + Vector3.new(0, 1.15 + math.abs(swing) * 0.45, 0)
+        rod(upperLegs[i], hip, knee, 0.42)
+        rod(lowerLegs[i], knee, footPos, 0.32)
+        feet[i].CFrame = CFrame.new(footPos)
     end
 end)
+
+print("[TheVirus] Runtime ativo: perseguição e tentáculos procedurais iniciados.")
 ]==]
 
 local function getSelectedTarget()
@@ -248,14 +255,33 @@ local function createVirus(target)
     particles.Parent = core
 
     for i = 1, 6 do
-        local tendril = Instance.new("Part")
-        tendril.Name = "VirusTendril"
-        tendril.Size = Vector3.new(0.45, 0.45, 2)
-        tendril.Anchored = true
-        tendril.CanCollide = false
-        tendril.Material = Enum.Material.Neon
-        tendril.Color = Color3.fromRGB(105, 0, 20)
-        tendril.Parent = model
+        local upper = Instance.new("Part")
+        upper.Name = "VirusUpper"
+        upper.Size = Vector3.new(0.42, 1.5, 0.42)
+        upper.Anchored = true
+        upper.CanCollide = false
+        upper.Material = Enum.Material.Neon
+        upper.Color = Color3.fromRGB(125, 0, 24)
+        upper.Parent = model
+
+        local lower = Instance.new("Part")
+        lower.Name = "VirusLower"
+        lower.Size = Vector3.new(0.32, 1.5, 0.32)
+        lower.Anchored = true
+        lower.CanCollide = false
+        lower.Material = Enum.Material.Neon
+        lower.Color = Color3.fromRGB(80, 0, 18)
+        lower.Parent = model
+
+        local foot = Instance.new("Part")
+        foot.Name = "VirusFoot"
+        foot.Shape = Enum.PartType.Ball
+        foot.Size = Vector3.new(0.7, 0.35, 0.7)
+        foot.Anchored = true
+        foot.CanCollide = false
+        foot.Material = Enum.Material.Neon
+        foot.Color = Color3.fromRGB(175, 0, 30)
+        foot.Parent = model
     end
 
     local server = game:GetService("ServerScriptService")
