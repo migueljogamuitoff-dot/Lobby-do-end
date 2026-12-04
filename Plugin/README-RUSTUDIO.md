@@ -1,29 +1,29 @@
-# The Virus Creator — Rustudio
+# The Virus Creator — Rustudio (nova colocação simples)
 
-## Plugin de editor
+## Arquivo para importar
 
-Importe **`Plugins/TheVirusCreator.plugin.lua`**. Este arquivo usa o mesmo padrão de registro de toolbar do plugin `Plugins/MapBuilder.plugin.lua` do repositório `migueljogamuitoff-dot/Parkour-core`: `plugin:CreateToolbar(...)`, `toolbar:CreateButton(...)` e conexão `button.Click`.
+Use `Plugins/TheVirusCreator.plugin.lua`.
 
-O arquivo de referência foi consultado apenas para a integração da barra de Plugins. Nenhum código de construção do mapa THE CHAOS foi copiado.
+## Como usar
 
-## Instalação
+1. Importe o arquivo pelo botão **Import Plugin** do Rustudio.
+2. Abra a aba **Plugins** e clique em **THE VIRUS**.
+3. No painel, toque em **ESCOLHER LOCAL E COLOCAR NÚCLEO**.
+4. Toque diretamente no chão ou em um bloco do mapa. O núcleo vermelho será criado naquele local; não precisa marcar dois cantos nem criar região.
+5. Pressione **Test/Play** na barra superior. O Script `TheVirusRuntime` inicia a perseguição durante a simulação.
 
-1. Baixe `TheVirusCreator.plugin.lua`.
-2. No Rustudio, abra o projeto e use **Plugins → Import Plugin**.
-3. Selecione o arquivo `.plugin.lua`.
-4. Na faixa de ferramentas Plugins, procure **THE VIRUS CREATOR** e toque em **Open Creator**.
+## Comportamento incluído nesta versão
 
-Se não aparecer, confira se o Rustudio importou/habilitou o arquivo na lista de plugins locais e veja a janela Output. O arquivo antigo `Plugin/TheVirusCreator.lua` fica apenas como versão anterior; prefira o novo caminho `Plugins/TheVirusCreator.plugin.lua`.
+- Núcleo vermelho em bloco, com brilho e partículas.
+- Seis veias/tentáculos que se articulam e oscilam proceduralmente.
+- Perseguição do jogador mais próximo dentro do alcance.
+- Raycasts para detectar chão e obstáculos e tentar desviar.
+- Dano ao alcançar curta distância.
+- Botão para remover o monstro e seu controlador.
 
-## O que o painel configura
+## Limitações honestas
 
-- Região de nascimento definida por dois pontos.
-- Núcleo principal sorteado até 10 studs do centro da região.
-- Galhos/veias que avançam em direção a jogadores visíveis.
-- Dano de proximidade, sementes secundárias e interação de segurar para destruir o núcleo quando não detectado.
-
-## Movimento procedural — próximo módulo
-
-O monstro permanece com o conceito visual de núcleo vermelho, veias e ramificações (não é uma aranha). A referência visual de locomoção será usada somente para desenvolver movimento procedural: segmentos articulados, raycasts para encontrar superfícies, apoio no terreno, ajuste de altura e desvio de obstáculos. Esse sistema ainda precisa ser implementado e testado; não é anunciado como concluído nesta versão.
-
-**Compatibilidade:** o carregamento depende da versão do Rustudio. O painel usa APIs de plugin e a instalação do runtime depende de permissão para escrever `Script.Source`.
+- O desvio atual é uma primeira camada com raycasts; não é pathfinding completo e ainda pode falhar em geometrias complexas.
+- As veias são segmentos visuais procedurais, não um rig avançado com IK completo.
+- A criação automática do Script depende de o Rustudio permitir que plugins escrevam `Script.Source`. Se a instalação falhar, confira a janela Output.
+- Ainda precisa ser testado no build do Rustudio usado no dispositivo.
