@@ -1,0 +1,1 @@
+# Runtime\n\nO plugin gera automaticamente `TheVirusRuntime` em `ServerScriptService` ao clicar em Instalar monstro. O script sorteia o nucleo dentro de `VirusSpawnRegion` em cada Play e cria veias em direcao a jogadores detectados.\n
