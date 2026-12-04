@@ -1,29 +1,22 @@
-# The Virus Creator — Rustudio (nova colocação simples)
+# The Virus Creator — Rustudio
 
-## Arquivo para importar
+## Uso simplificado (um único botão)
 
-Use `Plugins/TheVirusCreator.plugin.lua`.
+1. Importe `Plugins/TheVirusCreator.plugin.lua` pelo **Import Plugin** do Rustudio.
+2. Selecione um bloco (Part) ou um Model no mapa ou no Explorer.
+3. Abra **THE VIRUS** na barra Plugins.
+4. Clique em **COLOCAR VÍRUS**. O núcleo e suas veias aparecem automaticamente sobre o objeto selecionado; não é necessário clicar novamente no mapa nem marcar regiões.
+5. Pressione **Test/Play** para iniciar o runtime de perseguição.
 
-## Como usar
+O painel tem somente um botão de ação. Para mover o painel, arraste pela barra de título nativa do DockWidget (onde aparece THE VIRUS); não há cabeçalho personalizado bloqueando o arraste.
 
-1. Importe o arquivo pelo botão **Import Plugin** do Rustudio.
-2. Abra a aba **Plugins** e clique em **THE VIRUS**.
-3. No painel, toque em **ESCOLHER LOCAL E COLOCAR NÚCLEO**.
-4. Toque diretamente no chão ou em um bloco do mapa. O núcleo vermelho será criado naquele local; não precisa marcar dois cantos nem criar região.
-5. Pressione **Test/Play** na barra superior. O Script `TheVirusRuntime` inicia a perseguição durante a simulação.
+## O que está incluído
 
-## Comportamento incluído nesta versão
+- Núcleo vermelho com brilho e partículas.
+- Seis veias/tentáculos com movimento procedural básico.
+- Perseguição do jogador mais próximo, detecção do chão e tentativa inicial de desvio com raycasts.
+- Dano a curta distância.
 
-- Núcleo vermelho em bloco, com brilho e partículas.
-- Seis veias/tentáculos que se articulam e oscilam proceduralmente.
-- Perseguição do jogador mais próximo dentro do alcance.
-- Raycasts para detectar chão e obstáculos e tentar desviar.
-- Dano ao alcançar curta distância.
-- Botão para remover o monstro e seu controlador.
+## Limitações
 
-## Limitações honestas
-
-- O desvio atual é uma primeira camada com raycasts; não é pathfinding completo e ainda pode falhar em geometrias complexas.
-- As veias são segmentos visuais procedurais, não um rig avançado com IK completo.
-- A criação automática do Script depende de o Rustudio permitir que plugins escrevam `Script.Source`. Se a instalação falhar, confira a janela Output.
-- Ainda precisa ser testado no build do Rustudio usado no dispositivo.
+O desvio ainda não é Pathfinding completo e pode falhar em mapas complexos. A instalação do runtime depende de o Rustudio permitir que o plugin grave `Script.Source`. Teste no modo Play do seu build do Rustudio.
