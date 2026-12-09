@@ -1,37 +1,55 @@
 # Shadow Builder
 
-Projeto de holograma de construção para Minecraft, separado do lobby original.
+Projeto de holograma de construção para Minecraft. O lobby original permanece intacto; todo o trabalho fica nesta pasta/branch.
 
-## Controles solicitados
+## Comportamento desejado
 
-- **Botão direito:** alterna o holograma ligado/desligado. Quando ligado e desbloqueado, acompanha o bloco apontado pela mira.
-- **SHIFT:** congela a posição atual do holograma no mundo. Enquanto congelado, a mira pode se mover sem deslocar a estrutura.
-- **Botão direito novamente:** reativa o acompanhamento da mira e permite reposicionar.
-- O holograma é apenas uma prévia visual local. Não coloca blocos, não altera inventário e não contorna permissões ou anticheat do servidor.
+- **Botão direito:** liga/desliga o holograma.
+- Com o holograma ligado e desbloqueado, a origem acompanha o bloco apontado pela mira.
+- **SHIFT:** congela a posição atual; mover a mira não desloca mais a estrutura.
+- **Botão direito novamente:** desliga/religa o preview conforme o estado; para reposicionar, o preview deve estar ligado e desbloqueado.
+- Preview é somente visual. Não coloca blocos, não altera inventário e não tenta contornar permissões/anticheat.
 
-## Java / Starling
+## Java / Starling — descoberta técnica corrigida
 
-Alvo: Minecraft Java 26.3 no Starling Android. Starling usa o formato de mods Horizon; mods Java/Fabric/Forge em JAR não são compatíveis. O caminho de implementação é um mod nativo Rust empacotado como `.hmod`, compilado pelo próprio Starling quando a versão do jogo/API for compatível.
+Starling 0.9.0 distingue:
+- **`.hmod`**: mod de conteúdo/dados; não é suficiente para implementar hooks de mouse, teclado e renderização arbitrária.
+- **`.hnmod`**: mod nativo Horizon (Rust/mixins), compilado pelo serviço do Starling para a build exata do cliente em aparelhos ARM64 compatíveis.
 
-### Base técnica pesquisada
+Portanto, o alvo Java precisa ser um **`.hnmod`**, não um `.hmod`. JAR Fabric/Forge também não roda nativamente no Starling.
 
-O projeto open-source [Blazematica](https://github.com/selfmonoraque5/blazematica) já implementa schematics como ghost blocks, posicionamento, renderização e placements bloqueados. É licenciado MIT e será usado como referência/base técnica, preservando créditos e licença. A adaptação necessária é mapear os controles acima sem ativar Easy Place, printer, paste ou qualquer ação de colocação automática em servidores de terceiros.
+Documentação oficial consultada:
+- https://github.com/starling-client/starling
+- https://github.com/starling-client/starling/blob/starling/docs/starling-native-mods.md
 
-Versão de referência consultada: Blazematica 1.1.5, feita para Minecraft 26.3 / Horizon Nightly 2026-12-06 (commit `11cd443`). A compatibilidade exata com a build instalada do Starling ainda precisa ser confirmada no próprio launcher antes de gerar um pacote instalável.
+## Referência de renderização
+
+[Blazematica](https://github.com/selfmonoraque5/blazematica) já possui parser de schematics, ghost blocks, renderização e estado de placement bloqueado. O código consultado declara MIT. É uma referência técnica, não um binário pronto para Starling: ele está preso a uma revisão específica do Horizon e precisa de port/adaptação para o ABI/API da build Starling alvo.
+
+Pontos confirmados no código de referência:
+- `Slot` possui `shown` e `locked`.
+- há comandos `show/hide` e `lock/unlock`.
+- mouse direito já é identificado como botão 1 no caminho de mouse do mod.
+- SHIFT atualmente é usado como modificador de movimento, não como trava do preview.
+- o acompanhamento contínuo da mira ainda precisa ser implementado; o recurso de mover placement existente não equivale a esse comportamento.
+
+A adaptação precisa manter Easy Place, printer e paste desligados. Não implementar criação/duplicação de itens nem bypass de servidor.
 
 ## Bedrock
 
-A versão Bedrock será um pacote independente. Não compartilhará binários nem código nativo com Java/Starling. A implementação precisa respeitar as APIs disponíveis na versão Bedrock do usuário; um resource pack sozinho não consegue criar um overlay arbitrário de blocos fantasma no mundo.
+Versão separada, sem compartilhar binários Java. Um resource pack sozinho não oferece um overlay genérico de blocos fantasma no mundo. Antes de prometer um `.mcpack`, é necessário confirmar uma API/add-on viável para renderização e entrada na versão Bedrock usada.
 
-## Estado real
+## Estado verificável
 
-- [x] Repositório original preservado; trabalho isolado na branch `shadow-builder-dev`.
-- [x] Controles e limites funcionais definidos.
-- [x] Base Java/Horizon de holograma de schematics identificada.
-- [ ] Adaptar o input de mouse direito para alternar preview/acompanhamento.
-- [ ] Adaptar SHIFT para congelar/descongelar a origem do placement.
-- [ ] Confirmar a revisão/API exata do Starling e compilar o pacote.
-- [ ] Testar no mundo local antes de qualquer uso em servidor.
-- [ ] Criar e testar pacote Bedrock separado.
+- [x] Branch isolada `shadow-builder-dev` criada; o lobby original não foi apagado.
+- [x] Requisitos de controles registrados.
+- [x] Fonte MIT com renderização de schematics e placements bloqueados identificada.
+- [x] Formato nativo atual do Starling corrigido para `.hnmod` (não `.hmod`).
+- [ ] Implementar toggle do preview no botão direito.
+- [ ] Implementar seguir a mira enquanto desbloqueado.
+- [ ] Implementar SHIFT para congelar a origem.
+- [ ] Portar para a revisão/API exata do Starling e solicitar compilação ARM64.
+- [ ] Testar em mundo local no Starling.
+- [ ] Validar caminho de renderização Bedrock e construir pacote separado.
 
-**Não é um pacote instalável ainda.** Este arquivo registra o escopo e o estado verificável; nenhuma compilação ou teste in-game foi alegado.
+**Status:** ainda não há binário instalável. Nenhuma compilação nem teste in-game foi realizado. O próximo marco real é a implementação/port do `.hnmod`; não vou marcar como pronto antes de o Starling compilar e carregar o mod.
